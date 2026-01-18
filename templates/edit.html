@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <title>Edit Penarikan</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body>
+
+  <div class="container mt-5">
+    <h3>Edit Penarikan Retribusi</h3>
+    <hr>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+
+    <form method="post">
+
+      <div class="mb-3">
+        <label>Tanggal</label>
+        <input type="date" name="tanggal" class="form-control" value="{{ data.tanggal }}" required>
+      </div>
+
+      <div class="mb-3">
+        <label>Jenis Penarikan</label>
+        <select name="jenis_penarikan" id="jenis" class="form-control" required>
+          <option value="individu" {{ 'selected' if data.jenis_penarikan=='individu' }}>Individu</option>
+          <option value="rombongan" {{ 'selected' if data.jenis_penarikan=='rombongan' }}>Rombongan</option>
+        </select>
+      </div>
+
+      <!-- INDIVIDU -->
+      <div id="form-individu">
+        <div class="mb-3">
+          <label>Dewasa</label>
+          <input type="number" name="dewasa" class="form-control" value="{{ data.dewasa }}">
+        </div>
+
+        <div class="mb-3">
+          <label>Anak</label>
+          <input type="number" name="anak" class="form-control" value="{{ data.anak }}">
+        </div>
+
+        <div class="mb-3">
+          <label>Tarif Dewasa</label>
+          <input type="number" name="tarif_dewasa" class="form-control" value="{{ data.tarif_dewasa }}">
+        </div>
+
+        <div class="mb-3">
+          <label>Tarif Anak</label>
+          <input type="number" name="tarif_anak" class="form-control" value="{{ data.tarif_anak }}">
+        </div>
+      </div>
+
+      <!-- ROMBONGAN -->
+      <div id="form-rombongan">
+        <div class="alert alert-info">
+          Rombongan 0–15 orang (Tarif Rp 52.000)
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label>Keterangan</label>
+        <textarea name="keterangan" class="form-control">{{ data.keterangan }}</textarea>
+      </div>
+
+      <button class="btn btn-primary">Update</button>
+      <a href="{{ url_for('laporan') }}" class="btn btn-secondary">Batal</a>
+
+    </form>
+
+    <script>
+      function toggleForm() {
+        const jenis = document.getElementById('jenis').value;
+        document.getElementById('form-individu').style.display =
+          jenis === 'individu' ? 'block' : 'none';
+        document.getElementById('form-rombongan').style.display =
+          jenis === 'rombongan' ? 'block' : 'none';
+      }
+      document.getElementById('jenis').addEventListener('change', toggleForm);
+      toggleForm();
+    </script>
+
+  </div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <title>Retribusi Parkir</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body>
+
+    <div class="container mt-5">
+        <!-- HEADER -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="mb-0">Form Retribusi Parkir</h3>
+            <!-- FLASH ALERT -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                ⬅ Kembali
+            </a>
+        </div>
+        <hr>
+
+        <!--Daftar Pilihan-->
+        <form method="POST" action="{{ url_for('parkir') }}">
+
+            <input type="date" name="tanggal" class="form-control mb-2" required>
+
+            <input type="number" name="motor" class="form-control mb-2" placeholder="Motor">
+            <input type="number" name="mobil" class="form-control mb-2" placeholder="Mobil">
+            <input type="number" name="bus" class="form-control mb-2" placeholder="Bus">
+            <input type="number" name="truck" class="form-control mb-2" placeholder="Truck">
+
+            <input type="number" name="tarif_motor" class="form-control mb-2" placeholder="Tarif Motor">
+            <input type="number" name="tarif_mobil" class="form-control mb-2" placeholder="Tarif Mobil">
+            <input type="number" name="tarif_bus" class="form-control mb-2" placeholder="Tarif Bus">
+            <input type="number" name="tarif_truck" class="form-control mb-2" placeholder="Tarif Truck">
+
+            <textarea name="keterangan" class="form-control mb-2"></textarea>
+
+            <button type="submit" class="btn btn-primary">Simpan</button>
+        </form>
+
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>

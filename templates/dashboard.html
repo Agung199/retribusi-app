@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <title>Admin Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+  <body>
+
+    <!-- NAVBAR -->
+
+    <nav class="navbar navbar-dark bg-dark fixed-top">
+      <span class="navbar-brand ms-3">ADMIN PANEL</span>
+    </nav>
+
+    <div class="container-fluid">
+      <div class="row">
+
+        <!-- SIDEBAR -->
+        <!--<nav id="sidebar" class="col-md-2 d-none d-md-block bg-light sidebar">-->
+        <nav id="sidebar" class="col-md-2  d-none d-md-block sidebar">
+          <ul class="nav flex-column pt-3">
+            <li class="nav-item">
+              <a class="nav-link active" href="/">Dashboard</a>
+            </li>
+
+            <li class="nav-item">
+              <a class="nav-link" data-bs-toggle="collapse" href="#menuRetribusi">
+                Data Retribusi
+              </a>
+              <div class="collapse ps-3" id="menuRetribusi">
+                <a class="nav-link" href="/penarikan">Penarikan</a>
+                <a class="nav-link" href="/laporan">Laporan</a>
+              </div>
+            </li>
+
+            <li class="nav-item">
+              <a class="nav-link" data-bs-toggle="collapse" href="#menuParkir">
+                Data Retribusi Parkir
+              </a>
+              <div class="collapse ps-3" id="menuParkir">
+                <a class="nav-link" href="/parkir">Retribusi Parkir</a>
+                <a class="nav-link" href="/laporan_parkir">Laporan Parkir</a>
+              </div>
+            </li>
+
+            <li class="nav-item">
+              <a class="nav-link" data-bs-toggle="collapse" href="#menuKarcis">
+                Data Karcis
+              </a>
+              <div class="collapse ps-3" id="menuKarcis">
+                <a class="nav-link" href="/input_karcis">Karcis keluar</a>
+                <a class="nav-link" href="/input_karcis_kembali">Karcis kembali</a>
+                <a class="nav-link" href="/laporan_karcis">laporan karcis</a>
+              </div>
+            </li>
+
+            <li class="nav-item">
+              <p>Halo, {{ fullname }} | <a href="{{ url_for('logout') }}">Logout</a></p>
+            </li>
+          </ul>
+        </nav>
+
+        <!-- MAIN CONTENT -->
+        <div class="row justify-content-center">
+          <main id="main-content" class="col-md-10 px-2">
+            <!-- KONTEN KAMU DI SINI -->
+
+            <div class="container-fluid">
+              <div class="row">
+                <main class="col-md-10 ms-sm-auto px-4 pt-5">
+
+                  <!--Konten-->
+                  <form method="get" class="row g-2 mb-3">
+                    <div class="col-auto">
+                      <input type="date" name="tanggal_awal" class="form-control" value="{{ tanggal_awal }}">
+                    </div>
+                    <div class="col-auto">
+                      <button class="btn btn-primary">Filter</button>
+                      <a href="/" class="btn btn-secondary">Reset</a>
+                    </div>
+                  </form>
+
+                  <div class="row">
+                    <div class="col-md-4 ">
+                      <div class="card shadow bg-primary text-white">
+                        <div class="card-body">
+                          <h6>Retribusi Wisata</h6>
+                          <h4>Rp {{ "{:,.0f}".format(total_retribusi_detail) }}</h4>
+                          <!--<h4>Rp {{ "{:,.0f}".format(grand_total or 0) }}</h4>-->
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-md-4">
+                      <div class="card shadow bg-warning text-dark">
+                        <div class="card-body">
+                          <h6>Retribusi Parkir</h6>
+                          <h4>Rp {{ "{:,.0f}".format(total_parkir_detail) }}</h4>
+                          <!--<h4>Rp {{ "{:,.0f}".format(grand_total or 0) }}</h4>-->
+
+
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-md-4">
+                      <div class="card shadow bg-success text-white">
+                        <div class="card-body">
+                          <h6>Total Keseluruhan</h6>
+                          <h4>Rp {{ "{:,.0f}".format(grand_total or 0) }}</h4>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+
+                  <!--<h3>Laporan Hari Ini ({{ today.strftime('%d-%m-%Y') }})</h3>-->
+
+
+                  <!-- TABEL RETRIBUSI -->
+                  <h5>Detail Retribusi Hari Ini</h5>
+                  <table class="table table-bordered table-striped">
+                    <thead class="table-dark">
+                      <tr>
+                        <th>No</th>
+                        <th>Tanggal</th>
+                        <th>Dewasa</th>
+                        <th>Anak</th>
+                        <th>Kategori Rombongan</th>
+                        <th>Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for row in detail_retribusi %}
+                      <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ row.tanggal }}</td>
+                        <td>{{ row.dewasa }}</td>
+                        <td>{{ row.anak }}</td>
+                        <td>{{ row.kategori_rombongan }}</td>
+                        <td>Rp {{ "{:,.0f}".format(row.total) }}</td>
+                      </tr>
+                      {% else %}
+                      <tr>
+                        <td colspan="5" class="text-center">Tidak ada data</td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                    <tfoot class="table-secondary fw-bold">
+                      <tr>
+                        <td colspan="2" class="text-end">Jumlah</td>
+                        <td>{{ total_dewasa }}</td>
+                        <td>{{ total_anak }}</td>
+                        <td></td>
+                        <td>Rp {{ "{:,.0f}".format(total_retribusi_detail) }}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+
+                  <!-- ================== TABEL PARKIR ================== -->
+                  <h5 class="mt-5">Detail Parkir Hari Ini</h5>
+
+                  <table class="table table-bordered table-striped">
+                    <thead class="table-dark">
+                      <tr>
+                        <th>No</th>
+                        <th>Tanggal</th>
+                        <th>Motor</th>
+                        <th>Mobil</th>
+                        <th>Bus</th>
+                        <th>Truck</th>
+                        <th>Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for row in detail_parkir %}
+                      <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ row.tanggal }}</td>
+                        <td>{{ row.motor }}</td>
+                        <td>{{ row.mobil }}</td>
+                        <td>{{ row.bus }}</td>
+                        <td>{{ row.truck }}</td>
+                        <td>Rp {{ "{:,.0f}".format(row.total) }}</td>
+                      </tr>
+                      {% else %}
+                      <tr>
+                        <td colspan="7" class="text-center">Tidak ada data parkir</td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                    <tfoot class="table-secondary fw-bold">
+                      <tr>
+                        <td colspan="2" class="text-end">Jumlah</td>
+                        <td>{{ total_motor }}</td>
+                        <td>{{ total_mobil }}</td>
+                        <td>{{ total_bus }}</td>
+                        <td>{{ total_truck }}</td>
+                        <td>Rp {{ "{:,.0f}".format(total_parkir_detail) }}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                  <div class="card bg-success text-white mt-3 shadow">
+                    <div class="card-body d-flex justify-content-between">
+                      <h5 class="mb-0">Total Keseluruhan</h5>
+                      <h5 class="mb-0">
+                        Rp {{ "{:,.0f}".format(total_keseluruhan_detail) }}
+                      </h5>
+                    </div>
+                  </div>
+                  <div class="mt-4">
+                    <a href="{{ url_for('export_dashboard_pdf', tanggal_awal=tanggal_awal) }}" class="btn btn-danger">
+                      Export PDF
+                    </a>
+                  </div>
+                </main>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+
+</html>

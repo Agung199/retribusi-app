@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <title>Penarikan Retribusi</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body>
+
+  <div class="container mt-5">
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3 class="mb-0">Form Penarikan Retribusi</h3>
+      <!-- FLASH ALERT -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+
+      <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+        ⬅ Kembali
+      </a>
+    </div>
+    <hr>
+
+    <!--jenis penarikan-->
+    <form method="post">
+      <div class="mb-3">
+        <label>Jenis Penarikan</label>
+        <select name="jenis_penarikan" class="form-control" required>
+          <option value="">-- Pilih --</option>
+          <option value="individu">Individu</option>
+          <option value="rombongan">Rombongan</option>
+        </select>
+      </div>
+
+      <!--Total rombongan-->
+      <div id="form-rombongan">
+        <label>Total Orang</label>
+        <input type="number" name="total_orang" class="form-control" min="1" max="100" required>
+        <small class="text-muted">
+          Tarif otomatis:<br>
+          0–15 → 52.000<br>
+          16–30 → 87.000<br>
+          31–50 → 164.000<br>
+          51–75 → 267.000<br>
+          76–100 → 392.000
+        </small>
+      </div>
+
+
+
+      <!--tarif Rombongan-->
+      <div class="mb-3">
+        <label class="form-label">Tarif Rombongan</label>
+        <select name="tarif_rombongan" class="form-control">
+          <option value="">-- Tidak Ada --</option>
+          <option value="52000">Rombongan 0–15 Orang</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Tanggal</label>
+        <input type="date" name="tanggal" class="form-control" required>
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label>Dewasa</label>
+          <input type="number" name="dewasa" class="form-control" required>
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label>Anak-anak</label>
+          <input type="number" name="anak" class="form-control" required>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label>Tarif Dewasa</label>
+          <input type="number" name="tarif_dewasa" class="form-control" required>
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label>Tarif Anak</label>
+          <input type="number" name="tarif_anak" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label>Keterangan</label>
+          <textarea name="keterangan" class="form-control"></textarea>
+        </div>
+      </div>
+
+      <button class="btn btn-primary">Simpan</button>
+      <button type="reset" class="btn btn-secondary">Reset</button>
+    </form>
+  </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>

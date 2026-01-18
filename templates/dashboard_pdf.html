@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <title>Laporan Retribusi</title>
+
+    <style>
+        body {
+            font-family: "Times New Roman", serif;
+            font-size: 12px;
+            margin: 30px;
+            color: #000;
+        }
+
+        /* HEADER */
+        .header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .header h2 {
+            margin: 0;
+            font-size: 18px;
+            text-transform: uppercase;
+        }
+
+        .header h3 {
+            margin: 5px 0;
+            font-size: 14px;
+            font-weight: normal;
+        }
+
+        .line {
+            border-top: 2px solid #000;
+            margin: 10px 0 15px 0;
+        }
+
+        /* INFO */
+        .info table {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .info td {
+            padding: 3px 0;
+        }
+
+        /* TABLE */
+        table.data {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+
+        table.data th,
+        table.data td {
+            border: 1px solid #000;
+            padding: 6px;
+            text-align: center;
+        }
+
+        table.data th {
+            background-color: #f2f2f2;
+        }
+
+        .text-left {
+            text-align: left;
+        }
+
+        /* TOTAL */
+        .total-box td {
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <div class="header">
+        <h2>PEMERINTAH KABUPATEN XXXXX</h2>
+        <h3>DINAS PARIWISATA</h3>
+        <h3>LAPORAN RETRIBUSI WISATA DAN PARKIR</h3>
+    </div>
+
+    <div class="line"></div>
+
+    <!-- INFO TANGGAL -->
+    <div class="info">
+        <table>
+            <tr>
+                <td width="20%">Tanggal Penarikan</td>
+                <td width="2%">:</td>
+                <td>{{ tanggal_penarikan }}</td>
+            </tr>
+            <tr>
+                <td>Tanggal Cetak</td>
+                <td>:</td>
+                <td>{{ tanggal_cetak }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- DETAIL RETRIBUSI -->
+    <h4>Detail Retribusi Wisata</h4>
+    <table class="data">
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Tanggal</th>
+                <th>Dewasa</th>
+                <th>Anak</th>
+                <th>Kategori Rombongan</th>
+                <th>Total (Rp)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in detail_retribusi %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ row.tanggal }}</td>
+                <td>{{ row.dewasa }}</td>
+                <td>{{ row.anak }}</td>
+                <td class="text-left">{{ row.kategori_rombongan or '-' }}</td>
+                <td>{{ "{:,.0f}".format(row.total) }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6">Tidak ada data</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- DETAIL PARKIR -->
+    <h4>Detail Retribusi Parkir</h4>
+    <table class="data">
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Tanggal</th>
+                <th>Motor</th>
+                <th>Mobil</th>
+                <th>Bus</th>
+                <th>Truck</th>
+                <th>Total (Rp)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in detail_parkir %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ row.tanggal }}</td>
+                <td>{{ row.motor }}</td>
+                <td>{{ row.mobil }}</td>
+                <td>{{ row.bus }}</td>
+                <td>{{ row.truck }}</td>
+                <td>{{ "{:,.0f}".format(row.total) }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7">Tidak ada data parkir</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- TOTAL -->
+    <table class="data total-box">
+        <tr>
+            <td width="70%" class="text-left">Total Retribusi Wisata</td>
+            <td width="30%">Rp {{ "{:,.0f}".format(total_retribusi or 0) }}</td>
+        </tr>
+        <tr>
+            <td class="text-left">Total Retribusi Parkir</td>
+            <td>Rp {{ "{:,.0f}".format(total_parkir or 0) }}</td>
+        </tr>
+        <tr>
+            <td class="text-left">Total Keseluruhan</td>
+            <td>Rp {{ "{:,.0f}".format(grand_total or 0) }}</td>
+        </tr>
+    </table>
+
+</body>
+
+</html>

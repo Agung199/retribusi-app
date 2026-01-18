@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Input Data Karcis Kembali</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <div class="container mt-5">
+        <!-- HEADER -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <!--<h3 class="mb-0">Form Penarikan Retribusi</h3>-->
+            <!-- FLASH ALERT -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                ⬅ Kembali
+            </a>
+        </div>
+
+        <div class="container mt-5">
+            <div class="row justify-content-center">
+                <div class="col-lg-6">
+
+                    <!-- CARD -->
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">Form Input Data Karcis Kembali</h5>
+                        </div>
+
+                        <div class="card-body">
+                            <form method="post" action="{{ url_for('input_karcis_kembali') }}">
+
+                                <!-- TANGGAL -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Tanggal</label>
+                                    <input type="date" name="tanggal" class="form-control" required>
+                                </div>
+
+                                <!-- JENIS KARCIS -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Jenis Karcis</label>
+                                    <select name="jenis_penarikan" class="form-select" required>
+                                        <option value="">-- Pilih Jenis Karcis --</option>
+                                        <option value="karcis_wisata">Karcis Wisata</option>
+                                        <option value="karcis_parkir">Karcis Parkir</option>
+                                    </select>
+                                </div>
+
+                                <!-- NOMOR & PETUGAS -->
+                                <div class="row">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label fw-semibold">Nomor Karcis Awal</label>
+                                            <input type="number" name="nomor_awal" class="form-control" required>
+                                        </div>
+
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label fw-semibold">Nomor Karcis Akhir</label>
+                                            <input type="number" name="nomor_akhir" class="form-control" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-semibold">Petugas</label>
+                                        <input type="text" name="petugas" class="form-control" required>
+                                    </div>
+                                </div>
+
+                                <!-- TOMBOL -->
+                                <div class="d-flex justify-content-end mt-4">
+                                    <button type="reset" class="btn btn-outline-secondary me-2">
+                                        Reset
+                                    </button>
+                                    <button type="submit" class="btn btn-primary">
+                                        Simpan Data
+                                    </button>
+                                </div>
+
+                            </form>
+                        </div>
+                    </div>
+                    <!-- END CARD -->
+
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

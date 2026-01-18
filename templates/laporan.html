@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <title>Laporan Penarikan Retribusi</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body>
+
+  <div class="container mt-5">
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3 class="mb-0">Laporan Penarikan Retribusi</h3>
+
+      <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+        ⬅ Kembali
+      </a>
+    </div>
+    <hr>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+
+    <a href="/penarikan" class="btn btn-primary mb-3">Tambah Data</a>
+
+    <form method="get" class="row g-2 mb-3">
+      <div class="col-auto">
+        <input type="date" name="tanggal" class="form-control" value="{{ tanggal }}">
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-primary">Filter</button>
+        <a href="{{ url_for('laporan') }}" class="btn btn-secondary">Reset</a>
+      </div>
+    </form>
+
+
+    <table class="table table-bordered table-striped">
+      <thead class="table-dark">
+        <tr>
+          <th>No</th>
+          <th>Tanggal</th>
+          <th>Jenis</th>
+          <th>Dewasa</th>
+          <th>Anak</th>
+          <th>Total Orang</th>
+          <th>Kategori Rombongan</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in data %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>{{ row.tanggal }}</td>
+
+          {% if row.kategori_rombongan %}
+          <td><span class="badge bg-warning">Rombongan</span></td>
+          <td>-</td>
+          <td>-</td>
+          <td>{{ row.total_orang }}</td>
+          <td>{{ row.kategori_rombongan }}</td>
+          {% else %}
+          <td><span class="badge bg-primary">Individu</span></td>
+          <td>{{ row.dewasa }}</td>
+          <td>{{ row.anak }}</td>
+          <td>{{ row.total_orang }}</td>
+          <td>-</td>
+          {% endif %}
+
+          <td>Rp {{ "{:,.0f}".format(row.total) }}</td>
+          <td>
+            <a href="{{ url_for('edit', id=row.id) }}" class="btn btn-sm btn-warning">Edit</a>
+
+            <a href="{{ url_for('hapus', id=row.id) }}" class="btn btn-danger btn-sm"
+              onclick="return confirm('Yakin ingin menghapus data ini?')">
+              Hapus
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+        <!--Total keseluruhan-->
+        <tr>
+          <th colspan="6" class="text-center">Total Keseluruhan</th>
+          <th>Rp {{ "{:,.0f}".format(total_keseluruhan) }}</th>
+          <th colspan="2"></th>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
