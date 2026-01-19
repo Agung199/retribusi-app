@@ -4,7 +4,7 @@ from flask import flash
 from datetime import datetime,date
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.pagesizes import A4 , landscape
 from reportlab.lib import colors
 from reportlab.lib.units import cm
 from flask import send_file
@@ -159,6 +159,18 @@ db = mysql.connector.connect(
 )
 
 cursor = db.cursor(dictionary=True, buffered=True)
+
+
+HARI_ID = {
+    0: "Senin",
+    1: "Selasa",
+    2: "Rabu",
+    3: "Kamis",
+    4: "Jumat",
+    5: "Sabtu",
+    6: "Minggu",
+}
+
 
 
 
@@ -952,9 +964,10 @@ def laporan_karcis():
 # ===========  PDF =============
 @app.route("/export_dashboard_pdf")
 def export_dashboard_pdf():
-
     tanggal_awal = request.args.get('tanggal_awal')
     tanggal_akhir = request.args.get('tanggal_akhir')
+
+    cursor = db.cursor(dictionary=True)
 
     # ================= RETRIBUSI =================
     query_retribusi = """
@@ -974,10 +987,9 @@ def export_dashboard_pdf():
     if detail_retribusi:
         tanggal_awal_penarikan = min(row["tanggal"] for row in detail_retribusi)
         tanggal_akhir_penarikan = max(row["tanggal"] for row in detail_retribusi)
-
         tanggal_penarikan = (
-            f"{tanggal_awal_penarikan.strftime('%d %B %Y')} "
-            f"s/d {tanggal_akhir_penarikan.strftime('%d %B %Y')}"
+            f"{tanggal_awal_penarikan.strftime('%d-%m-%Y')} "
+            f"s/d {tanggal_akhir_penarikan.strftime('%d-%m-%Y')}"
         )
     else:
         tanggal_penarikan = "-"
@@ -1001,12 +1013,11 @@ def export_dashboard_pdf():
 
     total_parkir = sum(row["total"] for row in detail_parkir)
 
-    # ================= GRAND TOTAL =================
     grand_total = total_retribusi + total_parkir
+    cursor.close()
 
     # ================= PDF =================
     buffer = io.BytesIO()
-
     doc = SimpleDocTemplate(
         buffer,
         pagesize=A4,
@@ -1021,58 +1032,105 @@ def export_dashboard_pdf():
 
     # ================= JUDUL =================
     elements.append(Paragraph("<b>DINAS PARIWISATA</b>", styles['Title']))
-    elements.append(Spacer(1, 12))
+    elements.append(Spacer(1, 8))
     elements.append(Paragraph(
         "LAPORAN RETRIBUSI WISATA DAN PARKIR",
         styles['Heading2']
     ))
+    elements.append(Spacer(1, 10))
+    elements.append(Paragraph(
+        f"Tanggal Penarikan : {tanggal_penarikan}",
+        styles['Normal']
+    ))
     elements.append(Spacer(1, 20))
 
-    # ================= TANGGAL =================
-    elements.append(Paragraph(
-    f"Tanggal Penarikan : {tanggal_penarikan}",
-    styles['Normal']
-    ))
-    elements.append(Spacer(1, 12))
-
     # ================= TABEL RETRIBUSI =================
-    table_data = [["No", "Tanggal", "Dewasa", "Anak", "Kategori", "Total (Rp)"]]
+    elements.append(Paragraph("<b>DETAIL RETRIBUSI WISATA</b>", styles['Heading3']))
+    elements.append(Spacer(1, 8))
+
+    table_retribusi = [
+        ["No", "Hari", "Tanggal", "Dewasa", "Anak", "Jumlah Rombongan", "Total (Rp)"]
+    ]
 
     for i, row in enumerate(detail_retribusi, start=1):
-        table_data.append([
+        hari = HARI_ID[row["tanggal"].weekday()]
+        table_retribusi.append([
             i,
-            row["tanggal"],
+            hari,
+            row["tanggal"].strftime("%d-%m-%Y"),
             row["dewasa"],
             row["anak"],
-            row["kategori_rombongan"],
+            row["kategori_rombongan"] or "-",
             f"{row['total']:,}"
         ])
 
-    table = Table(table_data, repeatRows=1)
-    table.setStyle(TableStyle([
+    t1 = Table(
+        table_retribusi,
+        repeatRows=1,
+        colWidths=[1*cm, 2.5*cm, 3*cm, 2*cm, 2*cm, 3.5*cm, 3*cm]
+    )
+    t1.setStyle(TableStyle([
         ("GRID", (0,0), (-1,-1), 1, colors.black),
         ("BACKGROUND", (0,0), (-1,0), colors.lightgrey),
+        ("ALIGN", (3,1), (-2,-1), "CENTER"),
         ("ALIGN", (-1,1), (-1,-1), "RIGHT"),
     ]))
 
-    elements.append(table)
-    elements.append(Spacer(1, 20))
-
-    # ================= TOTAL =================
+    elements.append(t1)
+    elements.append(Spacer(1, 15))
     elements.append(Paragraph(
         f"<b>Total Retribusi: Rp {total_retribusi:,}</b>",
         styles['Normal']
     ))
+    elements.append(Spacer(1, 25))
+
+    # ================= TABEL PARKIR =================
+    elements.append(Paragraph("<b>DETAIL PARKIR</b>", styles['Heading3']))
+    elements.append(Spacer(1, 8))
+
+    table_parkir = [
+        ["No", "Hari", "Tanggal", "Motor", "Mobil", "Bus", "Truk", "Total (Rp)"]
+    ]
+
+    for i, row in enumerate(detail_parkir, start=1):
+        hari = HARI_ID[row["tanggal"].weekday()]
+        table_parkir.append([
+            i,
+            hari,
+            row["tanggal"].strftime("%d-%m-%Y"),
+            row["motor"],
+            row["mobil"],
+            row["bus"],
+            row["truck"],
+            f"{row['total']:,}"
+        ])
+
+    t2 = Table(
+        table_parkir,
+        repeatRows=1,
+        colWidths=[1*cm, 2.5*cm, 3*cm, 2*cm, 2*cm, 2*cm, 2*cm, 3*cm]
+    )
+    t2.setStyle(TableStyle([
+        ("GRID", (0,0), (-1,-1), 1, colors.black),
+        ("BACKGROUND", (0,0), (-1,0), colors.lightgrey),
+        ("ALIGN", (3,1), (-2,-1), "CENTER"),
+        ("ALIGN", (-1,1), (-1,-1), "RIGHT"),
+    ]))
+
+    elements.append(t2)
+    elements.append(Spacer(1, 15))
     elements.append(Paragraph(
         f"<b>Total Parkir: Rp {total_parkir:,}</b>",
         styles['Normal']
     ))
+    elements.append(Spacer(1, 20))
+
+    # ================= GRAND TOTAL =================
     elements.append(Paragraph(
         f"<b>Grand Total: Rp {grand_total:,}</b>",
-        styles['Normal']
+        styles['Heading2']
     ))
 
-    # ================= BUILD =================
     doc.build(elements)
     buffer.seek(0)
 
@@ -1083,10 +1141,12 @@ def export_dashboard_pdf():
         mimetype="application/pdf"
     )
 
+
+
 # ========= export pdf tabel laporan karcis ==============
 @app.route("/export_karcis_pdf")
 def export_karcis_pdf():
-  
+   
     # ================= DATABASE =================
     db = mysql.connector.connect(
         host="localhost",
@@ -1096,18 +1156,19 @@ def export_karcis_pdf():
     )
     cursor = db.cursor(dictionary=True)
 
-    # Query semua data laporan karcis
     query = """
         SELECT
             k.tanggal,
+            DAYNAME(k.tanggal) AS hari,
             k.jenis_penarikan AS jenis_karcis,
             k.nomor_awal AS keluar_awal,
             k.nomor_akhir AS keluar_akhir,
             (k.nomor_akhir - k.nomor_awal + 1) AS total_keluar,
             kk.nomor_awal AS kembali_awal,
             kk.nomor_akhir AS kembali_akhir,
-            IFNULL((kk.nomor_akhir - kk.nomor_awal + 1), 0) AS total_terjual,
-            ((k.nomor_akhir - k.nomor_awal + 1) - IFNULL((kk.nomor_akhir - kk.nomor_awal + 1), 0)) AS sisa
+            IFNULL((kk.nomor_akhir - kk.nomor_awal + 1), 0) AS total_kembali,
+            ((k.nomor_akhir - k.nomor_awal + 1)
+              - IFNULL((kk.nomor_akhir - kk.nomor_awal + 1), 0)) AS sisa
         FROM karcis k
         LEFT JOIN karcis_kembali kk
             ON k.tanggal = kk.tanggal
@@ -1119,91 +1180,115 @@ def export_karcis_pdf():
     cursor.close()
     db.close()
 
+    # ================= PERIODE LAPORAN =================
+    if laporan:
+        tanggal_awal = min(row["tanggal"] for row in laporan)
+        tanggal_akhir = max(row["tanggal"] for row in laporan)
+        periode_laporan = (
+            f"{tanggal_awal.strftime('%d %B %Y')} "
+            f"s/d {tanggal_akhir.strftime('%d %B %Y')}"
+        )
+    else:
+        periode_laporan = "-"
+
     # ================= PDF =================
     buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4,
-                            rightMargin=2*cm, leftMargin=2*cm,
-                            topMargin=2*cm, bottomMargin=2*cm)
+
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=landscape(A4),   # 🔥 LANDSCAPE AGAR TIDAK TERPOTONG
+        rightMargin=1.5*cm,
+        leftMargin=1.5*cm,
+        topMargin=1.5*cm,
+        bottomMargin=1.5*cm
+    )
+
     styles = getSampleStyleSheet()
     elements = []
 
     # ================= JUDUL =================
-    elements.append(Paragraph("<b>DINAS PARIWISATA</b>", styles['Title']))
+    elements.append(Paragraph("<b>DINAS PARIWISATA</b>", styles["Title"]))
     elements.append(Spacer(1, 6))
-    elements.append(Paragraph("LAPORAN KARCIS KELUAR & KEMBALI", styles['Heading2']))
-    elements.append(Spacer(1, 6))
-
-    # Tanggal PDF otomatis berdasarkan data
-    if laporan:
-        tanggal_awal = min(row['tanggal'] for row in laporan)
-        tanggal_akhir = max(row['tanggal'] for row in laporan)
-        tanggal_range = f"{tanggal_awal.strftime('%d-%m-%Y')} s/d {tanggal_akhir.strftime('%d-%m-%Y')}"
-    else:
-        tanggal_range = "-"
-
-    elements.append(Paragraph(f"Tanggal: {tanggal_range}", styles['Normal']))
-    elements.append(Spacer(1, 12))
+    elements.append(Paragraph("LAPORAN KARCIS KELUAR & KEMBALI", styles["Heading2"]))
+    elements.append(Spacer(1, 4))
+    elements.append(Paragraph(
+        f"<b>Periode Laporan :</b> {periode_laporan}",
+        styles["Normal"]
+    ))
+    elements.append(Spacer(1, 14))
 
     # ================= TABEL =================
-    table_data = [["No", "Tanggal", "Jenis Karcis", "Keluar", "Kembali", "Keluar", "Terjual", "Sisa"]]
+    table_data = [[
+        "No", "Hari", "Tanggal", "Jenis",
+        "Karcis Keluar", "Karcis Kembali",
+        "Jumlah Keluar", "Jumlah Kembali", "Sisa"
+    ]]
 
     for i, row in enumerate(laporan, start=1):
         keluar_range = f"{row['keluar_awal']} - {row['keluar_akhir']}"
-        kembali_range = f"{row['kembali_awal']} - {row['kembali_akhir']}" if row['kembali_awal'] else "-"
+        kembali_range = (
+            f"{row['kembali_awal']} - {row['kembali_akhir']}"
+            if row["kembali_awal"] else "-"
+        )
+
         table_data.append([
             i,
-            row['tanggal'].strftime('%d-%m-%Y') if row['tanggal'] else '-',
-            row['jenis_karcis'],
+            row["hari"],
+            row["tanggal"].strftime("%d-%m-%Y"),
+            row["jenis_karcis"],
             keluar_range,
             kembali_range,
-            row['total_keluar'],
-            row['total_terjual'],
-            row['sisa']
+            row["total_keluar"],
+            row["total_kembali"],
+            row["sisa"]
         ])
 
-    table = Table(table_data, repeatRows=1, hAlign='CENTER')
+    # 🔥 LEBAR KOLOM DIPERKECIL
+    col_widths = [
+        1*cm,   # No
+        2.5*cm, # Hari
+        3*cm,   # Tanggal
+        3*cm,   # Jenis
+        4.5*cm, # Keluar
+        4.5*cm, # Kembali
+        3*cm,   # Jml Keluar
+        3*cm,   # Jml Kembali
+        2.5*cm  # Sisa
+    ]
 
-    # ================= STYLE =================
-    style = TableStyle([
+    table = Table(table_data, colWidths=col_widths, repeatRows=1)
+
+    table.setStyle(TableStyle([
         ("GRID", (0,0), (-1,-1), 0.5, colors.black),
-        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#343a40")),  # header gelap
+        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#2c3e50")),
         ("TEXTCOLOR", (0,0), (-1,0), colors.white),
         ("ALIGN", (0,0), (-1,0), "CENTER"),
+        ("ALIGN", (0,1), (-1,-1), "CENTER"),
         ("VALIGN", (0,0), (-1,-1), "MIDDLE"),
-        ("ALIGN", (5,1), (-1,-1), "RIGHT"),  # angka rata kanan
-        ("ALIGN", (0,1), (4,-1), "CENTER"),   # teks rata tengah
-        ("LEFTPADDING", (0,0), (-1,-1), 4),
-        ("RIGHTPADDING", (0,0), (-1,-1), 4),
-    ])
+        ("FONTSIZE", (0,0), (-1,-1), 9),
+        ("BOTTOMPADDING", (0,0), (-1,-1), 4),
+        ("TOPPADDING", (0,0), (-1,-1), 4),
+    ]))
 
-    # Zebra stripe & badge warna untuk Jenis Karcis
-    for idx, row in enumerate(laporan, start=1):
-        # Zebra stripe: setiap baris ganjil terang abu, genap putih
-        if idx % 2 == 1:
-            style.add("BACKGROUND", (0, idx), (-1, idx), colors.HexColor("#f2f2f2"))
+    # Zebra stripe
+    for i in range(1, len(table_data)):
+        if i % 2 == 1:
+            table.setStyle([
+                ("BACKGROUND", (0,i), (-1,i), colors.whitesmoke)
+            ])
 
-        # Badge Jenis Karcis
-        jenis = (row['jenis_karcis'] or '').strip().lower()
-        if jenis == 'wisata':
-            style.add("BACKGROUND", (2, idx), (2, idx), colors.lightblue)
-        elif jenis == 'parkir':
-            style.add("BACKGROUND", (2, idx), (2, idx), colors.lightgreen)
-        else:
-            style.add("BACKGROUND", (2, idx), (2, idx), colors.lightgrey)
-
-    table.setStyle(style)
     elements.append(table)
 
     # ================= BUILD =================
     doc.build(elements)
     buffer.seek(0)
+
     return send_file(
         buffer,
         as_attachment=True,
-        download_name="Laporan_Karcis.pdf",
+        download_name="Laporan_Karcis_Keluar_dan_Kembali.pdf",
         mimetype="application/pdf"
     )
-
 
 
 if __name__ == "__main__":
