@@ -53,98 +53,77 @@ def server_error(e):
 # ========= Menu Dashboard ========
 @app.route("/", methods=["GET"])
 def dashboard():
-    if 'login' not in session:
-        return redirect(url_for('auth.login'))
-    
-    # contoh pembatasan
-    if session.get('role') not in ['admin', 'petugas']:
-        abort(403)
-    
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="db_retribusi"
-    )
-
-    cursor = db.cursor(dictionary=True, buffered=True)
-
-    
-
-    tanggal_awal = request.args.get('tanggal_awal')
+    tanggal_awal = request.args.get("tanggal_awal")
+    tanggal_akhir = request.args.get("tanggal_akhir")
     today = date.today()
-    
 
-    # ===== TOTAL RETRIBUSI =====
-    query_retribusi = """SELECT tanggal, dewasa, anak, kategori_rombongan, total 
-    FROM penarikan_retribusi"""
+    cursor = db.cursor(dictionary=True)
 
+    # ================= FILTER =================
+    where_clause = ""
     params = []
 
-    if tanggal_awal:
-        query_retribusi += " WHERE tanggal = %s"
-        params.append(tanggal_awal)
+    if tanggal_awal and tanggal_akhir:
+        where_clause = "WHERE DATE(tanggal) BETWEEN %s AND %s"
+        params = [tanggal_awal, tanggal_akhir]
+
+    elif tanggal_awal:
+        where_clause = "WHERE DATE(tanggal) = %s"
+        params = [tanggal_awal]
+
     else:
-        query_retribusi += " WHERE tanggal = %s"
-        params.append(today)
+        where_clause = "WHERE DATE(tanggal) = %s"
+        params = [today]
 
-    query_retribusi += " ORDER BY tanggal DESC"
-
-
+    # ================= RETRIBUSI =================
+    query_retribusi = f"""
+        SELECT tanggal, dewasa, anak, kategori_rombongan, total
+        FROM penarikan_retribusi
+        {where_clause}
+        ORDER BY tanggal ASC
+    """
     cursor.execute(query_retribusi, params)
     detail_retribusi = cursor.fetchall()
 
-    total_dewasa = sum(row['dewasa'] for row in detail_retribusi)
-    total_anak = sum(row['anak'] for row in detail_retribusi)
-    total_retribusi_detail = sum(row["total"] for row in detail_retribusi)
+    total_dewasa = sum(r["dewasa"] for r in detail_retribusi)
+    total_anak = sum(r["anak"] for r in detail_retribusi)
+    total_retribusi_detail = sum(r["total"] for r in detail_retribusi)
 
-    # ===== TOTAL PARKIR =====
-    query_parkir = """
-    SELECT tanggal, motor, mobil, bus, truck, total FROM parkir
+    # ================= PARKIR =================
+    query_parkir = f"""
+        SELECT tanggal, motor, mobil, bus, truck, total
+        FROM parkir
+        {where_clause}
+        ORDER BY tanggal ASC
     """
-
-    params_parkir = []
-
-    if tanggal_awal:
-        query_parkir += " WHERE tanggal = %s"
-        params_parkir.append(tanggal_awal)
-    else:
-        query_parkir += "WHERE tanggal = %s"
-        params_parkir.append(today)
-
-    query_parkir += "ORDER BY tanggal DESC"
-
-    cursor.execute(query_parkir, params_parkir)
+    cursor.execute(query_parkir, params)
     detail_parkir = cursor.fetchall()
 
-    total_motor = sum(row['motor'] for row in detail_parkir)
-    total_mobil = sum(row['mobil'] for row in detail_parkir)
-    total_bus = sum(row['bus'] for row in detail_parkir)
-    total_truck = sum(row['truck'] for row in detail_parkir)
-    total_parkir_detail = sum(row["total"] for row in detail_parkir)
-    #======= TOTAL =======
+    total_motor = sum(r["motor"] for r in detail_parkir)
+    total_mobil = sum(r["mobil"] for r in detail_parkir)
+    total_bus = sum(r["bus"] for r in detail_parkir)
+    total_truck = sum(r["truck"] for r in detail_parkir)
+    total_parkir_detail = sum(r["total"] for r in detail_parkir)
 
-    total_keseluruhan_detail = total_retribusi_detail + total_parkir_detail
     grand_total = total_retribusi_detail + total_parkir_detail
-
     cursor.close()
-    db.close()
 
     return render_template(
         "dashboard.html",
         detail_retribusi=detail_retribusi,
         detail_parkir=detail_parkir,
-        total_retribusi_detail=total_retribusi_detail,
         total_dewasa=total_dewasa,
         total_anak=total_anak,
         total_motor=total_motor,
         total_mobil=total_mobil,
         total_bus=total_bus,
         total_truck=total_truck,
+        total_retribusi_detail=total_retribusi_detail,
         total_parkir_detail=total_parkir_detail,
-        total_keseluruhan_detail=total_keseluruhan_detail,
+        total_keseluruhan_detail=grand_total,
         grand_total=grand_total,
         tanggal_awal=tanggal_awal,
+        tanggal_akhir=tanggal_akhir,
         today=today
     )
 
@@ -961,57 +940,53 @@ def laporan_karcis():
 
 
 
-# ===========  PDF =============
+# =========== EXPORT PDF DASHBOARD ===========
+#HARI_ID = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+
 @app.route("/export_dashboard_pdf")
 def export_dashboard_pdf():
-    tanggal_awal = request.args.get('tanggal_awal')
-    tanggal_akhir = request.args.get('tanggal_akhir')
+
+    tanggal_awal = request.args.get("tanggal_awal")
+    tanggal_akhir = request.args.get("tanggal_akhir")
 
     cursor = db.cursor(dictionary=True)
 
+    # ================= FILTER =================
+    where_clause = ""
+    params = []
+
+    if tanggal_awal and tanggal_akhir:
+        where_clause = "WHERE DATE(tanggal) BETWEEN %s AND %s"
+        params = [tanggal_awal, tanggal_akhir]
+        periode = f"{tanggal_awal} s/d {tanggal_akhir}"
+    elif tanggal_awal:
+        where_clause = "WHERE DATE(tanggal) = %s"
+        params = [tanggal_awal]
+        periode = tanggal_awal
+    else:
+        periode = "Semua Tanggal"
+
     # ================= RETRIBUSI =================
-    query_retribusi = """
+    query_retribusi = f"""
         SELECT tanggal, dewasa, anak, kategori_rombongan, total
         FROM penarikan_retribusi
+        {where_clause}
+        ORDER BY tanggal ASC
     """
-    params = []
-
-    if tanggal_awal and tanggal_akhir:
-        query_retribusi += " WHERE tanggal BETWEEN %s AND %s"
-        params.extend([tanggal_awal, tanggal_akhir])
-
-    query_retribusi += " ORDER BY tanggal ASC"
-    cursor.execute(query_retribusi, tuple(params))
+    cursor.execute(query_retribusi, params)
     detail_retribusi = cursor.fetchall()
-
-    if detail_retribusi:
-        tanggal_awal_penarikan = min(row["tanggal"] for row in detail_retribusi)
-        tanggal_akhir_penarikan = max(row["tanggal"] for row in detail_retribusi)
-        tanggal_penarikan = (
-            f"{tanggal_awal_penarikan.strftime('%d-%m-%Y')} "
-            f"s/d {tanggal_akhir_penarikan.strftime('%d-%m-%Y')}"
-        )
-    else:
-        tanggal_penarikan = "-"
-
-    total_retribusi = sum(row["total"] for row in detail_retribusi)
+    total_retribusi = sum(r["total"] for r in detail_retribusi)
 
     # ================= PARKIR =================
-    query_parkir = """
+    query_parkir = f"""
         SELECT tanggal, motor, mobil, bus, truck, total
         FROM parkir
+        {where_clause}
+        ORDER BY tanggal ASC
     """
-    params = []
-
-    if tanggal_awal and tanggal_akhir:
-        query_parkir += " WHERE tanggal BETWEEN %s AND %s"
-        params.extend([tanggal_awal, tanggal_akhir])
-
-    query_parkir += " ORDER BY tanggal ASC"
-    cursor.execute(query_parkir, tuple(params))
+    cursor.execute(query_parkir, params)
     detail_parkir = cursor.fetchall()
-
-    total_parkir = sum(row["total"] for row in detail_parkir)
+    total_parkir = sum(r["total"] for r in detail_parkir)
 
     grand_total = total_retribusi + total_parkir
     cursor.close()
@@ -1031,37 +1006,51 @@ def export_dashboard_pdf():
     elements = []
 
     # ================= JUDUL =================
-    elements.append(Paragraph("<b>DINAS PARIWISATA</b>", styles['Title']))
-    elements.append(Spacer(1, 8))
-    elements.append(Paragraph(
-        "LAPORAN RETRIBUSI WISATA DAN PARKIR",
-        styles['Heading2']
-    ))
-    elements.append(Spacer(1, 10))
-    elements.append(Paragraph(
-        f"Tanggal Penarikan : {tanggal_penarikan}",
-        styles['Normal']
-    ))
-    elements.append(Spacer(1, 20))
+    elements.append(Paragraph("<b>DINAS PARIWISATA</b>", styles["Title"]))
+    elements.append(Spacer(1, 6))
+    elements.append(Paragraph("LAPORAN RETRIBUSI WISATA DAN PARKIR", styles["Heading2"]))
+    elements.append(Spacer(1, 6))
+    elements.append(Paragraph(f"Tanggal Penarikan : {periode}", styles["Normal"]))
+    elements.append(Spacer(1, 14))
 
     # ================= TABEL RETRIBUSI =================
-    elements.append(Paragraph("<b>DETAIL RETRIBUSI WISATA</b>", styles['Heading3']))
-    elements.append(Spacer(1, 8))
+    elements.append(Paragraph("<b>DETAIL RETRIBUSI WISATA</b>", styles["Heading3"]))
+    elements.append(Spacer(1, 6))
 
     table_retribusi = [
-        ["No", "Hari", "Tanggal", "Dewasa", "Anak", "Jumlah Rombongan", "Total (Rp)"]
+        ["No", "Hari", "Tanggal", "Dewasa", "Anak", "Kategori Rombongan", "Total (Rp)"]
     ]
 
-    for i, row in enumerate(detail_retribusi, start=1):
-        hari = HARI_ID[row["tanggal"].weekday()]
+    no = 1
+    last_date = None
+    subtotal = 0
+
+    for row in detail_retribusi:
+        if last_date and row["tanggal"] != last_date:
+            table_retribusi.append([
+                "", "", f"TOTAL {last_date.strftime('%d-%m-%Y')}",
+                "", "", "", f"{subtotal:,}"
+            ])
+            subtotal = 0
+
+        last_date = row["tanggal"]
+        subtotal += row["total"]
+
         table_retribusi.append([
-            i,
-            hari,
+            no,
+            HARI_ID[row["tanggal"].weekday()],
             row["tanggal"].strftime("%d-%m-%Y"),
             row["dewasa"],
             row["anak"],
             row["kategori_rombongan"] or "-",
             f"{row['total']:,}"
+        ])
+        no += 1
+
+    if last_date:
+        table_retribusi.append([
+            "", "", f"TOTAL {last_date.strftime('%d-%m-%Y')}",
+            "", "", "", f"{subtotal:,}"
         ])
 
     t1 = Table(
@@ -1072,37 +1061,53 @@ def export_dashboard_pdf():
     t1.setStyle(TableStyle([
         ("GRID", (0,0), (-1,-1), 1, colors.black),
         ("BACKGROUND", (0,0), (-1,0), colors.lightgrey),
-        ("ALIGN", (3,1), (-2,-1), "CENTER"),
         ("ALIGN", (-1,1), (-1,-1), "RIGHT"),
     ]))
 
     elements.append(t1)
-    elements.append(Spacer(1, 15))
-    elements.append(Paragraph(
-        f"<b>Total Retribusi: Rp {total_retribusi:,}</b>",
-        styles['Normal']
-    ))
-    elements.append(Spacer(1, 25))
+    elements.append(Spacer(1, 12))
+    elements.append(Paragraph(f"<b>Total Retribusi: Rp {total_retribusi:,}</b>", styles["Normal"]))
+    elements.append(Spacer(1, 18))
 
     # ================= TABEL PARKIR =================
-    elements.append(Paragraph("<b>DETAIL PARKIR</b>", styles['Heading3']))
-    elements.append(Spacer(1, 8))
+    elements.append(Paragraph("<b>DETAIL PARKIR</b>", styles["Heading3"]))
+    elements.append(Spacer(1, 6))
 
     table_parkir = [
         ["No", "Hari", "Tanggal", "Motor", "Mobil", "Bus", "Truk", "Total (Rp)"]
     ]
 
-    for i, row in enumerate(detail_parkir, start=1):
-        hari = HARI_ID[row["tanggal"].weekday()]
+    no = 1
+    last_date = None
+    subtotal = 0
+
+    for row in detail_parkir:
+        if last_date and row["tanggal"] != last_date:
+            table_parkir.append([
+                "", "", f"TOTAL {last_date.strftime('%d-%m-%Y')}",
+                "", "", "", "", f"{subtotal:,}"
+            ])
+            subtotal = 0
+
+        last_date = row["tanggal"]
+        subtotal += row["total"]
+
         table_parkir.append([
-            i,
-            hari,
+            no,
+            HARI_ID[row["tanggal"].weekday()],
             row["tanggal"].strftime("%d-%m-%Y"),
             row["motor"],
             row["mobil"],
             row["bus"],
             row["truck"],
             f"{row['total']:,}"
+        ])
+        no += 1
+
+    if last_date:
+        table_parkir.append([
+            "", "", f"TOTAL {last_date.strftime('%d-%m-%Y')}",
+            "", "", "", "", f"{subtotal:,}"
         ])
 
     t2 = Table(
@@ -1113,22 +1118,18 @@ def export_dashboard_pdf():
     t2.setStyle(TableStyle([
         ("GRID", (0,0), (-1,-1), 1, colors.black),
         ("BACKGROUND", (0,0), (-1,0), colors.lightgrey),
-        ("ALIGN", (3,1), (-2,-1), "CENTER"),
         ("ALIGN", (-1,1), (-1,-1), "RIGHT"),
     ]))
 
     elements.append(t2)
-    elements.append(Spacer(1, 15))
-    elements.append(Paragraph(
-        f"<b>Total Parkir: Rp {total_parkir:,}</b>",
-        styles['Normal']
-    ))
-    elements.append(Spacer(1, 20))
+    elements.append(Spacer(1, 12))
+    elements.append(Paragraph(f"<b>Total Parkir: Rp {total_parkir:,}</b>", styles["Normal"]))
+    elements.append(Spacer(1, 16))
 
     # ================= GRAND TOTAL =================
     elements.append(Paragraph(
-        f"<b>Grand Total: Rp {grand_total:,}</b>",
-        styles['Heading2']
+        f"<b>GRAND TOTAL : Rp {grand_total:,}</b>",
+        styles["Heading2"]
     ))
 
     doc.build(elements)
@@ -1143,10 +1144,22 @@ def export_dashboard_pdf():
 
 
 
+
+
+
 # ========= export pdf tabel laporan karcis ==============
 @app.route("/export_karcis_pdf")
 def export_karcis_pdf():
-   
+
+    import io
+    import mysql.connector
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib import colors
+    from reportlab.lib.units import cm
+    from flask import send_file
+
     # ================= DATABASE =================
     db = mysql.connector.connect(
         host="localhost",
@@ -1168,7 +1181,7 @@ def export_karcis_pdf():
             kk.nomor_akhir AS kembali_akhir,
             IFNULL((kk.nomor_akhir - kk.nomor_awal + 1), 0) AS total_kembali,
             ((k.nomor_akhir - k.nomor_awal + 1)
-              - IFNULL((kk.nomor_akhir - kk.nomor_awal + 1), 0)) AS sisa
+             - IFNULL((kk.nomor_akhir - kk.nomor_awal + 1), 0)) AS sisa
         FROM karcis k
         LEFT JOIN karcis_kembali kk
             ON k.tanggal = kk.tanggal
@@ -1182,21 +1195,17 @@ def export_karcis_pdf():
 
     # ================= PERIODE LAPORAN =================
     if laporan:
-        tanggal_awal = min(row["tanggal"] for row in laporan)
-        tanggal_akhir = max(row["tanggal"] for row in laporan)
-        periode_laporan = (
-            f"{tanggal_awal.strftime('%d %B %Y')} "
-            f"s/d {tanggal_akhir.strftime('%d %B %Y')}"
-        )
+        tgl_awal = min(r["tanggal"] for r in laporan)
+        tgl_akhir = max(r["tanggal"] for r in laporan)
+        periode_laporan = f"{tgl_awal.strftime('%d %B %Y')} s/d {tgl_akhir.strftime('%d %B %Y')}"
     else:
         periode_laporan = "-"
 
     # ================= PDF =================
     buffer = io.BytesIO()
-
     doc = SimpleDocTemplate(
         buffer,
-        pagesize=landscape(A4),   # 🔥 LANDSCAPE AGAR TIDAK TERPOTONG
+        pagesize=landscape(A4),
         rightMargin=1.5*cm,
         leftMargin=1.5*cm,
         topMargin=1.5*cm,
@@ -1211,10 +1220,7 @@ def export_karcis_pdf():
     elements.append(Spacer(1, 6))
     elements.append(Paragraph("LAPORAN KARCIS KELUAR & KEMBALI", styles["Heading2"]))
     elements.append(Spacer(1, 4))
-    elements.append(Paragraph(
-        f"<b>Periode Laporan :</b> {periode_laporan}",
-        styles["Normal"]
-    ))
+    elements.append(Paragraph(f"<b>Periode Laporan :</b> {periode_laporan}", styles["Normal"]))
     elements.append(Spacer(1, 14))
 
     # ================= TABEL =================
@@ -1224,62 +1230,73 @@ def export_karcis_pdf():
         "Jumlah Keluar", "Jumlah Kembali", "Sisa"
     ]]
 
-    for i, row in enumerate(laporan, start=1):
-        keluar_range = f"{row['keluar_awal']} - {row['keluar_akhir']}"
-        kembali_range = (
-            f"{row['kembali_awal']} - {row['kembali_akhir']}"
-            if row["kembali_awal"] else "-"
-        )
+    tanggal_aktif = None
+    total_keluar = total_kembali = total_sisa = 0
+    no = 1
+
+    for row in laporan:
+
+        # JIKA GANTI TANGGAL → CETAK TOTAL
+        if tanggal_aktif and row["tanggal"] != tanggal_aktif:
+            table_data.append([
+                "", "", f"TOTAL {tanggal_aktif.strftime('%d-%m-%Y')}", "",
+                "", "",
+                total_keluar,
+                total_kembali,
+                total_sisa
+            ])
+            total_keluar = total_kembali = total_sisa = 0
+
+        tanggal_aktif = row["tanggal"]
+
+        total_keluar += row["total_keluar"]
+        total_kembali += row["total_kembali"]
+        total_sisa += row["sisa"]
 
         table_data.append([
-            i,
+            no,
             row["hari"],
             row["tanggal"].strftime("%d-%m-%Y"),
             row["jenis_karcis"],
-            keluar_range,
-            kembali_range,
+            f"{row['keluar_awal']} - {row['keluar_akhir']}",
+            f"{row['kembali_awal']} - {row['kembali_akhir']}" if row["kembali_awal"] else "-",
             row["total_keluar"],
             row["total_kembali"],
             row["sisa"]
         ])
+        no += 1
 
-    # 🔥 LEBAR KOLOM DIPERKECIL
-    col_widths = [
-        1*cm,   # No
-        2.5*cm, # Hari
-        3*cm,   # Tanggal
-        3*cm,   # Jenis
-        4.5*cm, # Keluar
-        4.5*cm, # Kembali
-        3*cm,   # Jml Keluar
-        3*cm,   # Jml Kembali
-        2.5*cm  # Sisa
-    ]
+    # TOTAL TERAKHIR
+    if tanggal_aktif:
+        table_data.append([
+            "", "", f"TOTAL {tanggal_aktif.strftime('%d-%m-%Y')}", "",
+            "", "",
+            total_keluar,
+            total_kembali,
+            total_sisa
+        ])
 
+    # ================= TABEL STYLE =================
+    col_widths = [1*cm, 2.5*cm, 3*cm, 3*cm, 4.5*cm, 4.5*cm, 3*cm, 3*cm, 2.5*cm]
     table = Table(table_data, colWidths=col_widths, repeatRows=1)
 
-    table.setStyle(TableStyle([
+    style = TableStyle([
         ("GRID", (0,0), (-1,-1), 0.5, colors.black),
         ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#2c3e50")),
         ("TEXTCOLOR", (0,0), (-1,0), colors.white),
-        ("ALIGN", (0,0), (-1,0), "CENTER"),
-        ("ALIGN", (0,1), (-1,-1), "CENTER"),
-        ("VALIGN", (0,0), (-1,-1), "MIDDLE"),
+        ("ALIGN", (0,0), (-1,-1), "CENTER"),
         ("FONTSIZE", (0,0), (-1,-1), 9),
-        ("BOTTOMPADDING", (0,0), (-1,-1), 4),
-        ("TOPPADDING", (0,0), (-1,-1), 4),
-    ]))
+    ])
 
-    # Zebra stripe
-    for i in range(1, len(table_data)):
-        if i % 2 == 1:
-            table.setStyle([
-                ("BACKGROUND", (0,i), (-1,i), colors.whitesmoke)
-            ])
+    # STYLE BARIS TOTAL
+    for i, row in enumerate(table_data):
+        if isinstance(row[2], str) and row[2].startswith("TOTAL"):
+            style.add("BACKGROUND", (0,i), (-1,i), colors.lightgrey)
+            style.add("FONTNAME", (0,i), (-1,i), "Helvetica-Bold")
 
+    table.setStyle(style)
     elements.append(table)
 
-    # ================= BUILD =================
     doc.build(elements)
     buffer.seek(0)
 

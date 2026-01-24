@@ -83,13 +83,22 @@
                   <!--Konten-->
                   <form method="get" class="row g-2 mb-3">
                     <div class="col-auto">
+                      <label class="form-label">Tanggal Awal</label>
                       <input type="date" name="tanggal_awal" class="form-control" value="{{ tanggal_awal }}">
                     </div>
+
                     <div class="col-auto">
+                      <label class="form-label">Tanggal Akhir</label>
+                      <input type="date" name="tanggal_akhir" class="form-control" value="{{ tanggal_akhir }}">
+                    </div>
+
+                    <div class="col-auto align-self-end">
                       <button class="btn btn-primary">Filter</button>
                       <a href="/" class="btn btn-secondary">Reset</a>
                     </div>
                   </form>
+
+
 
                   <div class="row">
                     <div class="col-md-4 ">
@@ -220,9 +229,15 @@
                     </div>
                   </div>
                   <div class="mt-4">
-                    <a href="{{ url_for('export_dashboard_pdf', tanggal_awal=tanggal_awal) }}" class="btn btn-danger">
+                    <a href="{{ url_for(
+                        'export_dashboard_pdf',
+                        tanggal_awal=tanggal_awal,
+                        tanggal_akhir=tanggal_akhir) }}" class="btn btn-danger">
                       Export PDF
                     </a>
+
+
+
                   </div>
                 </main>
               </div>
