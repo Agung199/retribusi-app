@@ -19,18 +19,29 @@ from flask import abort
 
 
 app = Flask(__name__)
-app.secret_key = "secretkey"
-#app.secret_key = 'retribusi_secret_key'
-app.secret_key = 'parkir_secret'
 app.config.from_object('config')
-app.secret_key = app.config['SECRET_KEY']
+
+app.secret_key = os.environ.get("SECRET_KEY", "dev-secret")
+
+# Login Protection
+from functools import wraps
+
+def login_required(f):
+    @wraps(f)
+    def wrap(*args, **kwargs):
+        if not session.get("login"):
+            return redirect(url_for("login"))
+        return f(*args, **kwargs)
+    return wrap
 
 
 # CONFIG DATABASE
 app.config['MYSQL_HOST'] = 'localhost'
 app.config['MYSQL_USER'] = 'root'
-app.config['MYSQL_PASSWORD'] = ''
+app.config['MYSQL_PASSWORD'] = 'password123'
 app.config['MYSQL_DB'] = 'db_retribusi'
+
+
 
 # register blueprint auth
 app.register_blueprint(auth_bp)
@@ -52,11 +63,13 @@ def server_error(e):
 
 # ========= Menu Dashboard ========
 @app.route("/", methods=["GET"])
+@login_required
 def dashboard():
     tanggal_awal = request.args.get("tanggal_awal")
     tanggal_akhir = request.args.get("tanggal_akhir")
     today = date.today()
 
+    db = get_db()
     cursor = db.cursor(dictionary=True)
 
     # ================= FILTER =================
@@ -129,15 +142,24 @@ def dashboard():
 
 
 
-db = mysql.connector.connect(
-    host="localhost",
-    user="root",
-    password="",
-    database="db_retribusi",
-    autocommit=True
-)
+#db = mysql.connector.connect(
+    #host="localhost",
+    #user="root",
+    #password="",
+    #database="db_retribusi",
+    #autocommit=True
+#)
 
-cursor = db.cursor(dictionary=True, buffered=True)
+#cursor = db.cursor(dictionary=True, buffered=True)
+
+def get_db():
+    return mysql.connector.connect(
+        host=app.config['MYSQL_HOST'],
+        user=app.config['MYSQL_USER'],
+        password=app.config['MYSQL_PASSWORD'],
+        database=app.config['MYSQL_DB'],
+        autocommit=True
+    )
 
 
 HARI_ID = {
@@ -167,12 +189,13 @@ def register():
             flash("Password tidak sama!")
             return redirect(url_for('register'))
 
-        db = mysql.connector.connect(
-            host="localhost",
-            user="root",
-            password="",
-            database="db_retribusi"
-        )
+        #db = mysql.connector.connect(
+            #host="localhost",
+            #user="root",
+            #password="",
+            #database="db_retribusi"
+        #)
+        db = get_db()
         cursor = db.cursor(dictionary=True)
         cursor.execute("SELECT * FROM users WHERE email=%s", (email,))
         if cursor.fetchone():
@@ -186,7 +209,7 @@ def register():
             "INSERT INTO users (fullname, email, password) VALUES (%s, %s, %s)",
             (fullname, email, hash_pw)
         )
-        db.commit()
+        #db.commit()
         cursor.close()
         db.close()
 
@@ -203,12 +226,13 @@ def login():
         email = request.form['email']
         password = request.form['password']
 
-        db = mysql.connector.connect(
-            host="localhost",
-            user="root",
-            password="",
-            database="db_retribusi"
-        )
+        #db = mysql.connector.connect(
+            #host="localhost",
+            #user="root",
+            #password="",
+            #database="db_retribusi"
+        #)
+        db = get_db()
         cursor = db.cursor(dictionary=True)
         cursor.execute("SELECT * FROM users WHERE email=%s", (email,))
         user = cursor.fetchone()
@@ -294,15 +318,17 @@ def tanggal_penarikan_dari_data(data):
 #================
 
 @app.route("/penarikan", methods=["GET", "POST"])
+@login_required
 def penarikan():
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="db_retribusi"
-    )
+    #db = mysql.connector.connect(
+        #host="localhost",
+        #user="root",
+        #password="",
+        #database="db_retribusi"
+    #)
 
-    cursor = db.cursor(dictionary=True, buffered=True)
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
 
     if request.method == 'POST':
         jenis = request.form['jenis_penarikan']
@@ -391,7 +417,7 @@ def penarikan():
                 keterangan
             ))
 
-        db.commit()
+        #db.commit()
         cursor.close()
         db.close()
 
@@ -403,15 +429,17 @@ def penarikan():
 #==================
 
 @app.route("/laporan")
+@login_required
 def laporan():
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="db_retribusi"
-    )
+    #db = mysql.connector.connect(
+        #host="localhost",
+        #user="root",
+        #password="",
+        #database="db_retribusi"
+    #)
 
-    cursor = db.cursor(dictionary=True, buffered=True)    
+    db = get_db()
+    cursor = db.cursor(dictionary=True)   
     tanggal = request.args.get('tanggal')
     query = ("""
         SELECT id, tanggal,jenis_penarikan, dewasa, anak, total_orang, kategori_rombongan, total, keterangan
@@ -440,15 +468,17 @@ def laporan():
 #================
 
 @app.route('/edit/<int:id>', methods=['GET','POST'])
+@login_required
 def edit(id):
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="db_retribusi"
-    )
+    #db = mysql.connector.connect(
+        #host="localhost",
+        #user="root",
+        #password="",
+        #database="db_retribusi"
+    #)
 
-    cursor = db.cursor(dictionary=True, buffered=True)
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
     cursor.execute("SELECT * FROM penarikan_retribusi WHERE id=%s", (id,))
     data=cursor.fetchone()
 
@@ -514,7 +544,7 @@ def edit(id):
                 keterangan, id
             ))
 
-        db.commit()
+        #db.commit()
         cursor.close()
         db.close()
         return redirect(url_for("laporan"))
@@ -526,17 +556,19 @@ def edit(id):
 #========================
 
 @app.route("/hapus/<int:id>")
+@login_required
 def hapus(id):
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="db_retribusi"
-    )
+    #db = mysql.connector.connect(
+        #host="localhost",
+        #user="root",
+        #password="",
+        #database="db_retribusi"
+    #)
 
-    cursor = db.cursor(dictionary=True, buffered=True)
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
     cursor.execute("DELETE FROM penarikan_retribusi WHERE id=%s", (id,))
-    db.commit()
+    #db.commit()
     cursor.close()
     db.close()
 
@@ -544,6 +576,7 @@ def hapus(id):
     return redirect(url_for("laporan"))
 
 @app.route("/retribusi")
+@login_required
 def menu_retribusi():
     return render_template("menu_retribusi.html")
 
@@ -563,17 +596,22 @@ def to_int(val):
     except (TypeError, ValueError):
         return 0
 
+# ====================
+#        Parkir 
+#=====================
 
 @app.route('/parkir', methods=['GET', 'POST'])
+@login_required
 def parkir():
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="db_retribusi"
-    )
+    #db = mysql.connector.connect(
+        #host="localhost",
+        #user="root",
+        #password="",
+        #database="db_retribusi"
+    #)
 
-    cursor = db.cursor(dictionary=True, buffered=True)
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
     if request.method == 'POST':
         tanggal = request.form['tanggal']
 
@@ -612,7 +650,7 @@ def parkir():
             total, keterangan
         ))
 
-        db.commit()
+        #db.commit()
         cursor.close()
         db.close()
 
@@ -622,15 +660,17 @@ def parkir():
 
 
 @app.route('/laporan_parkir')
+@login_required
 def laporan_parkir():
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="db_retribusi"
-    )
+    #db = mysql.connector.connect(
+        #host="localhost",
+        #user="root",
+        #password="",
+        #database="db_retribusi"
+    #)
 
-    cursor = db.cursor(dictionary=True, buffered=True)
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
     tanggal = request.args.get("tanggal")
 
     # Ambil semua data parkir
@@ -667,15 +707,18 @@ def laporan_parkir():
 
 
 @app.route('/edit_parkir/<int:id>', methods=['GET', 'POST'])
+@login_required
 def edit_parkir(id):
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="db_retribusi"
-    )
+    #db = mysql.connector.connect(
+        #host="localhost",
+        #user="root",
+        #password="",
+        #database="db_retribusi"
+    #)
 
-    cursor = db.cursor(dictionary=True, buffered=True)
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
+
     # ===== AMBIL DATA PARKIR =====
     cursor.execute("SELECT * FROM parkir WHERE id = %s", (id,))
     data = cursor.fetchone()
@@ -724,7 +767,7 @@ def edit_parkir(id):
             total, keterangan, id
         ))
 
-        db.commit()
+        #db.commit()
         cursor.close()
         db.close()
 
@@ -746,17 +789,19 @@ def edit_parkir(id):
 
 
 @app.route('/hapus_parkir/<int:id>', methods=['POST'])
+@login_required
 def hapus_parkir(id):
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="db_retribusi"
-    )
+    #db = mysql.connector.connect(
+        #host="localhost",
+        #user="root",
+        #password="",
+        #database="db_retribusi"
+    #)
 
-    cursor = db.cursor(dictionary=True, buffered=True)
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
     cursor.execute("DELETE FROM parkir WHERE id = %s", (id,))
-    db.commit()
+    #db.commit()
     cursor.close()
     db.close()
     return redirect(url_for('laporan_parkir'))
@@ -764,15 +809,17 @@ def hapus_parkir(id):
 # ========== Data Karcis ========
 
 @app.route("/input_karcis", methods=["GET", "POST"])
+@login_required
 def input_karcis():
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="db_retribusi"
-    )
+    #db = mysql.connector.connect(
+        #host="localhost",
+        #user="root",
+        #password="",
+        #database="db_retribusi"
+    #)
 
-    cursor = db.cursor(dictionary=True, buffered=True)
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
 
     if request.method == "POST":
         tanggal = request.form.get("tanggal")
@@ -792,7 +839,7 @@ def input_karcis():
             VALUES (%s, %s, %s, %s, %s)
         """
         cursor.execute(query, (tanggal, jenis_penarikan, nomor_awal, nomor_akhir, petugas))
-        db.commit()
+        #db.commit()
         cursor.close()
         db.close()
 
@@ -803,16 +850,18 @@ def input_karcis():
 
 # ====== karcis kembali =======
 @app.route("/input_karcis_kembali", methods=["GET", "POST"])
+@login_required
 def input_karcis_kembali():
 
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="db_retribusi"
-    )
+    #db = mysql.connector.connect(
+        #host="localhost",
+        #user="root",
+        #password="",
+        #database="db_retribusi"
+    #)
 
-    cursor = db.cursor(dictionary=True, buffered=True)
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
 
     if request.method == "POST":
         tanggal = request.form.get("tanggal")
@@ -868,7 +917,7 @@ def input_karcis_kembali():
             petugas
         ))
 
-        db.commit()
+        #db.commit()
         cursor.close()
         db.close()
 
@@ -881,54 +930,85 @@ def input_karcis_kembali():
 # ========== Laporan karcis =======
 
 @app.route("/laporan_karcis")
+@login_required
 def laporan_karcis():
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="db_retribusi"
-    )
-    cursor = db.cursor(dictionary=True, buffered=True)
+    #db = mysql.connector.connect(
+        #host="localhost",
+        #user="root",
+        #password="",
+        #database="db_retribusi"
+    #)
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
 
     tanggal_awal = request.args.get("tanggal_awal")
     tanggal_akhir = request.args.get("tanggal_akhir")
-    jenis_karcis = request.args.get("jenis_karcis")  # Ambil input jenis karcis
+    jenis_karcis = request.args.get("jenis_karcis")
 
+    # ================= QUERY DASAR =================
     query = """
         SELECT
+            k.id,
             k.tanggal,
             k.jenis_penarikan AS jenis_karcis,
+
             k.nomor_awal AS keluar_awal,
             k.nomor_akhir AS keluar_akhir,
             (k.nomor_akhir - k.nomor_awal + 1) AS total_keluar,
+
             kk.nomor_awal AS kembali_awal,
             kk.nomor_akhir AS kembali_akhir,
-            IFNULL((kk.nomor_akhir - kk.nomor_awal + 1), 0) AS total_terjual,
-            (
+
+            IFNULL(
+                CASE
+                    WHEN kk.nomor_awal <= k.nomor_akhir
+                    AND kk.nomor_akhir >= k.nomor_awal
+                    THEN
+                        LEAST(k.nomor_akhir, kk.nomor_akhir)
+                        - GREATEST(k.nomor_awal, kk.nomor_awal) + 1
+                    ELSE 0
+                END
+            ,0) AS total_terjual,
+
+            GREATEST(
                 (k.nomor_akhir - k.nomor_awal + 1)
-                - IFNULL((kk.nomor_akhir - kk.nomor_awal + 1), 0)
-            ) AS sisa
+                -
+                IFNULL(
+                    CASE
+                        WHEN kk.nomor_awal <= k.nomor_akhir
+                        AND kk.nomor_akhir >= k.nomor_awal
+                        THEN
+                            LEAST(k.nomor_akhir, kk.nomor_akhir)
+                            - GREATEST(k.nomor_awal, kk.nomor_awal) + 1
+                        ELSE 0
+                    END
+                ,0)
+            ,0) AS sisa
+
         FROM karcis k
         LEFT JOIN karcis_kembali kk
-            ON k.tanggal = kk.tanggal
-            AND k.jenis_penarikan = kk.jenis_penarikan
+            ON k.jenis_penarikan = kk.jenis_penarikan
+            AND k.tanggal = kk.tanggal
+
         WHERE 1=1
     """
 
     params = []
 
-    # Filter tanggal
+    # ================= FILTER TANGGAL =================
     if tanggal_awal and tanggal_akhir:
         query += " AND k.tanggal BETWEEN %s AND %s"
         params.extend([tanggal_awal, tanggal_akhir])
 
-    # Filter jenis karcis sesuai input
+    # ================= FILTER JENIS =================
     if jenis_karcis:
         query += " AND k.jenis_penarikan = %s"
         params.append(jenis_karcis)
 
+    # ================= URUTKAN =================
     query += " ORDER BY k.tanggal ASC"
 
+    # ================= EKSEKUSI =================
     cursor.execute(query, params)
     laporan = cursor.fetchall()
 
@@ -937,20 +1017,18 @@ def laporan_karcis():
 
     return render_template("laporan_karcis.html", laporan=laporan)
 
-
-
-
 # =========== EXPORT PDF DASHBOARD ===========
 #HARI_ID = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 
 @app.route("/export_dashboard_pdf")
+@login_required
 def export_dashboard_pdf():
 
     tanggal_awal = request.args.get("tanggal_awal")
     tanggal_akhir = request.args.get("tanggal_akhir")
 
+    db = get_db()
     cursor = db.cursor(dictionary=True)
-
     # ================= FILTER =================
     where_clause = ""
     params = []
@@ -1149,6 +1227,7 @@ def export_dashboard_pdf():
 
 # ========= export pdf tabel laporan karcis ==============
 @app.route("/export_karcis_pdf")
+@login_required
 def export_karcis_pdf():
 
     import io
@@ -1161,12 +1240,13 @@ def export_karcis_pdf():
     from flask import send_file
 
     # ================= DATABASE =================
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="db_retribusi"
-    )
+    #db = mysql.connector.connect(
+        #host="localhost",
+        #user="root",
+        #password="",
+        #database="db_retribusi"
+    #)
+    db = get_db()
     cursor = db.cursor(dictionary=True)
 
     query = """
@@ -1309,4 +1389,4 @@ def export_karcis_pdf():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=5000)
