@@ -29,7 +29,7 @@ from functools import wraps
 def login_required(f):
     @wraps(f)
     def wrap(*args, **kwargs):
-        if not session.get("login"):
+        if not session.get("user_id"):
             return redirect(url_for("login"))
         return f(*args, **kwargs)
     return wrap
@@ -222,16 +222,14 @@ def register():
 # ROUTE LOGIN 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    # kalau sudah login → langsung ke dashboard
+    if session.get("user_id"):
+        return redirect(url_for("dashboard"))
+
     if request.method == "POST":
         email = request.form['email']
         password = request.form['password']
 
-        #db = mysql.connector.connect(
-            #host="localhost",
-            #user="root",
-            #password="",
-            #database="db_retribusi"
-        #)
         db = get_db()
         cursor = db.cursor(dictionary=True)
         cursor.execute("SELECT * FROM users WHERE email=%s", (email,))
@@ -240,17 +238,16 @@ def login():
         db.close()
 
         if user and check_password_hash(user['password'], password):
-            session['login'] = True
+            session.clear()  # penting biar clean
             session['user_id'] = user['id']
             session['fullname'] = user['fullname']
             session['email'] = user['email']
+
             return redirect(url_for('dashboard'))
         else:
             flash("Email atau password salah!")
-            return redirect(url_for('login'))
 
     return render_template("login.html")
-
 # ROUTE LOG OUT
 @app.route("/logout")
 def logout():
